@@ -32,21 +32,24 @@
         .square.valid-capture::after { content: ""; position: absolute; width: 100%; height: 100%; border: 4px solid rgba(255, 0, 0, 0.5); border-radius: 50%; box-sizing: border-box; }
 
         /* ===== Фигуры ===== */
-        .pc { display: block; overflow: visible; }
-        .pc .shape { fill: var(--pc-fill, #fff); stroke: var(--pc-stroke, #000); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-        .pc .line { fill: none; stroke: var(--pc-stroke, #000); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-        .pc .line-dot { fill: var(--pc-stroke, #000); stroke: none; }
-        .square.piece-white { --pc-fill: #fdf7ea; --pc-stroke: #5c3d1e; }
-        .square.piece-black { --pc-fill: #33261d; --pc-stroke: #cfae86; }
-        .captured-piece.white { --pc-fill: #fdf7ea; --pc-stroke: #5c3d1e; }
-        .captured-piece.black { --pc-fill: #33261d; --pc-stroke: #cfae86; }
-        .flying-ghost.ghost-white { --pc-fill: #fdf7ea; --pc-stroke: #5c3d1e; }
-        .flying-ghost.ghost-black { --pc-fill: #33261d; --pc-stroke: #cfae86; }
-
+        .pc { display:block; overflow:visible; stroke-linejoin:round; stroke-linecap:round; stroke-width:3.2; }
+        .pc.white { fill:#fffcf5; stroke:#302e34; --ink:#302e34; --soft:#e1dbd3; }
+        .pc.black { fill:#30323b; stroke:#191a21; --ink:#f2eee8; --soft:#22232b; }
+        .pc .cut { fill:none; stroke:var(--ink); stroke-width:3.1; }
+        .pc .eye { fill:var(--ink); stroke:none; }
+        .pc .shade { fill:var(--soft); stroke:none; }
+        .dark-theme .pc.black { stroke:#dfd7ce; stroke-width:2.4; }
         .square .piece { display: block; width: 92%; height: 92%; transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .square .piece .pc { width: 100%; height: 100%; }
-        .square.piece-white .pc { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35)); }
-        .square.piece-black .pc { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
+        .square.piece-white { --glow: rgba(255,253,245,.47); }
+        .square.piece-black { --glow: rgba(218,229,255,.36); }
+        .square .piece .pc {
+            width:100%; height:100%;
+            filter:drop-shadow(0 1px 1px #20191a42);
+        }
+        .dark-theme .square .piece .pc {
+            filter:drop-shadow(0 1px 1px #20191a42) drop-shadow(0 0 clamp(3px,.95vw,6px) var(--glow));
+        }
+        .dark-theme .square.selected .piece .pc { filter:drop-shadow(0 0 4px rgba(255,255,255,.26)) drop-shadow(0 0 7px var(--glow)); }
         .square.selected .piece { transform: translateY(-8px) rotate(8deg) scale(1.15); z-index: 10; position: relative; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.5)); }
 
         /* Летящая фигура (подпрыгнула и улетает на панель) */
@@ -69,23 +72,156 @@
         .instructions li { margin-bottom: 10px; line-height: 1.5; }
         body.dark-theme { background: rgb(43, 43, 43); color: #fff; }
         .dark-theme .game-info, .dark-theme .status, .dark-theme .captured-pieces, .dark-theme .instructions { background: rgba(0, 0, 0, 0.5); color: #fff; }
-        .dark-theme .difficulty-btn { background: #444; color: #fff; }
-        .dark-theme .difficulty-btn.active { background: #666; }
+        .dark-theme .difficulty-btn,
+        .dark-theme .controls button { background: #444; color: #fff; }
+        .dark-theme .difficulty-btn.active,
+        .dark-theme .controls button:hover,
+        .dark-theme .controls button:active { background: #666; }
         .dark-theme .player-info.active { background: rgba(0, 120, 255, 0.25); color: #fff; }
         .dark-theme .player-name { color: #fff; }
         .dark-theme .square.light { background-color: #5d4037; }
         .dark-theme .square.dark { background-color: #3e2723; }
+        body:not(.dark-theme) .theme-toggle:hover { background: #666; }
         .dark-theme .theme-toggle { color: #fff; }
         @media (max-width: 600px) {
             h1 { font-size: 2rem; }
             .game-info { flex-direction: column; gap: 15px; }
         }
+        #open-book:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:10px; margin:-6px auto 16px; background:#246659; border-radius:12px; }
+        #open-book svg { width:24px; }
+        body:has(#book[open]) { overflow:hidden }
+        #book { --paper:#fffcf5; --text:#30281f; --muted:#776959; --rule:#e5ded2; --accent:#206353; --selected:#dfefe7;
+            width:min(760px,96vw); max-width:none; height:min(90dvh,840px); max-height:none; margin:auto; padding:0;
+            background:var(--paper); color:var(--text); border:none; border-radius:20px; box-shadow:0 20px 70px #0005; overflow:hidden; }
+        .dark-theme #book { --paper:#242324; --text:#f6eee3; --muted:#c1b6ab; --rule:#454345; --accent:#8bd7c4; --selected:#29443f; }
+        #book[open] { display:flex; flex-direction:column; }
+        #book::backdrop { background:#151313aa; backdrop-filter:blur(4px); }
+        #book button { background:transparent; color:inherit; border:0; transform:none; box-shadow:none; padding:0; font-size:inherit; transition:background .15s; }
+        #book button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+        #book button:hover:not(:disabled), #book button[aria-current=true] { background:var(--selected); }
+        #book .book-head { display:flex; align-items:center; justify-content:space-between; padding:16px 24px; border-bottom:1px solid var(--rule); }
+        #book h2 { font: bold 26px Georgia,serif; }
+        #book small { display:block; font-size:13px; color:var(--muted); line-height:1.45; }
+        #book #book-close { width:42px; height:42px; font-size:30px; border-radius:50%; background:var(--rule); }
+        .pages { flex:1; min-height:0; position:relative; }
+        #page { height:100%; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; padding:20px 30px 28px 24px; }
+        #page::-webkit-scrollbar { display:none }
+        #rail { position:absolute; top:10px; bottom:10px; right:1px; width:20px; touch-action:none; cursor:pointer; }
+        #rail:before,#thumb { content:""; position:absolute; width:6px; left:7px; background:var(--rule); border-radius:12px; height:100%; }
+        #thumb { background:var(--muted); cursor:grab; }
+        #rail:hover #thumb { background:var(--accent); width:9px; left:5px; }
+        #book .spread { display:grid; grid-template-columns: minmax(0, .95fr) minmax(0,1.05fr); gap:22px; }
+        #book h3 { font: bold 21px Georgia,serif; margin:4px 0 12px; }
+        #mini { position:relative; margin:auto; width:100%; aspect-ratio:1; overflow:hidden; border-radius:10px; background-color:#f1ddbc; --tile:#b98e6b; }
+        .dark-theme #mini { background-color:#826352; --tile:#503d35; }
+        #mini .tile { background:var(--tile); }
+        #mini i { position:absolute; width:12.5%; height:12.5%; display:grid; place-items:center; }
+        #mini .pc { width:96%; height:96%; }
+        #mini .quiet { opacity:.42; }
+        #mini .target { background:#fce477aa; box-shadow:inset 0 0 0 2px #fff8; }
+        #mini .source { background:#76cbaa99; }
+        #mini .moving { z-index:2; }
+        .transport { display:flex; align-items:center; justify-content:space-between; margin:6px 0; gap:4px; }
+        #book .transport button { min-width:42px; height:40px; font-size:21px; border-radius:9px; color:var(--accent); }
+        #book .transport button:disabled { opacity:.28; cursor:default; }
+        #book #play { font-size:15px; flex:1; font-weight:600; }
+        #caption { line-height:1.4; font-size:15px; }
+        #caption small { margin-top:4px; }
+        #book .move { width:100%; text-align:left; display:flex; align-items:center; gap:10px; padding:10px; min-height:55px; border-radius:10px; }
+        .move .notation { font-weight:600; font-variant-numeric:tabular-nums; min-width:102px; }
+        .move .explain { flex:1; min-width:0; font-size:14px; }
+        .move .rank { color:var(--muted); font-size:14px; }
+        #book .badge { display:inline-grid; place-items:center; flex:none; width:28px; height:28px; color:white; border-radius:50%; font:bold 17px/1 'Segoe UI',sans-serif; }
+        .badge svg { width:17px; }
+        .badge.brilliant { background:#12bba9; } .badge.great { background:#3876d4; }
+        .badge.even { background:#85878f; } .badge.miss { background:#ec851d; }
+        .badge.blunder { background:#d7454c; } .badge.opening { background:#926345; }
+        #book .history-title { border-top:1px solid var(--rule); padding-top:18px; margin-top:20px; }
+        #book #history .move { border-bottom:1px solid var(--rule); }
+        #book #best .move { margin-bottom:5px; }
+        #book #best .notation { min-width:0; flex:1; }
+        #book #best .notation small { font-weight:400; margin-top:2px; }
+        #book .note { margin:12px 0; }
+        @media(max-width:640px) {
+            #book .spread { display:block; }
+            #book .book-head { padding:12px 16px; }
+            #book h2 { font-size:22px; }
+            #page { padding:14px 23px 20px 12px; }
+            #mini,.transport { max-width:min(300px,46dvh); margin-inline:auto; }
+            #book .move { padding:8px 4px; gap:6px; }
+            #book .move .notation { min-width:86px; font-size:14px; }
+            #book h3 { margin-top:18px; }
+            #book .badge { width:25px; height:25px; }
+        }
+        .sound-tools { display:flex; gap:9px; align-items:center; position:relative; }
+        #volume-panel {
+            position:absolute; top:calc(100% + 9px); left:0; z-index:40;
+            width:min(240px,80vw); padding:12px 16px 6px; border-radius:14px;
+            background:#fffaf4; color:#30281f; box-shadow:0 6px 24px #20191a38;
+            font-size:14px; font-weight:600; text-align:left;
+        }
+        #book #volume-panel { left:auto; right:0; }
+        .dark-theme #volume-panel { background:#383838; color:#fff; }
+        #volume-panel output { float:right; font-variant-numeric:tabular-nums; }
+        #volume-panel input { display:block; width:100%; height:36px; accent-color:#8b4513; cursor:pointer; }
+        .dark-theme #volume-panel input { accent-color:#a1dbcc; }
+        .top-panel .theme-toggle, .top-panel .ambient-toggle {
+            width:50px; height:50px; padding:0; display:grid; place-items:center;
+            font-size:26px; background:transparent; color:inherit;
+        }
+        .top-panel .ambient-toggle:hover { background:#666; color:white; }
+        .ambient-toggle svg { width:25px; height:25px; display:block; }
+        .ambient-toggle[aria-pressed=true] .muted-mark,
+        .ambient-toggle[aria-pressed=false] .waves { display:none; }
+        #book .ambient-toggle { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; }
+        @media (max-width:440px) {
+            .top-panel { gap:8px; flex-wrap:wrap; }
+            .sound-tools, .difficulty-buttons { gap:6px; }
+            .top-panel .theme-toggle, .top-panel .ambient-toggle { width:42px; height:42px; font-size:23px; }
+            .difficulty-btn { padding:10px 8px; font-size:14px; }
+            .controls { gap:6px; }
+            .controls button { padding:12px 9px; font-size:15px; }
+            #book .sound-tools { gap:2px; }
+            #book .book-head { padding:12px 9px; }
+        }
+        .language { display:flex; gap:2px; padding:3px; border-radius:9px; background:#0001; }
+        .language button { padding:0 10px; height:36px; font-size:14px; font-weight:600; color:inherit; background:none; box-shadow:none; transform:none; }
+        .language button:hover { background:#ffffff47; }
+        .language button[aria-pressed=true] { background:#fffaf6; color:#452c1b; box-shadow:0 1px 5px #0002; }
+        .dark-theme .language { background:#1b1b1b; }
+        .dark-theme .language button[aria-pressed=true] { background:#595959; color:#fff; }
+        .top-panel,.controls { flex-wrap:wrap; gap:10px; }
+        @media(max-width:550px){
+            .top-panel { flex-direction:column; }
+            .difficulty-buttons { width:100%; }
+            .difficulty-btn { flex:1; padding-inline:5px; }
+            .language button { min-width:44px; }
+            .controls { gap:6px; }
+            .controls button { flex:auto; padding-inline:6px; }
+        }
     </style>
 </head>
 <body>
+    <script>
+        const browserTheme = window.matchMedia('(prefers-color-scheme: dark)');
+        document.body.classList.toggle('dark-theme',browserTheme.matches);
+    </script>
     <div class="container">
         <div class="top-panel">
-            <button class="theme-toggle">🌙</button>
+            <div class="sound-tools">
+                <button class="theme-toggle" aria-label="Сменить тему">🌙</button>
+                <button type="button" class="ambient-toggle" aria-pressed="true" aria-label="Фоновая музыка">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9H7L12 5V19L7 15H3Z"/>
+                        <path class="waves" d="M16 9Q19 12 16 15 M19 6Q25 12 19 18"/>
+                        <path class="muted-mark" d="M16 9L22 15M22 9L16 15"/>
+                    </svg>
+                </button>
+                <div class="language" role="group" aria-label="Language">
+                    <button type="button" lang="en" data-lang="en" aria-label="English">EN</button>
+                    <button type="button" lang="ru" data-lang="ru" aria-label="Русский">RU</button>
+                </div>
+            </div>
             <div class="difficulty-buttons">
                 <button class="difficulty-btn" data-difficulty="easy">Easy</button>
                 <button class="difficulty-btn active" data-difficulty="medium">Medium</button>
@@ -98,6 +234,39 @@
             <button type="button" class="player-info" data-side="black" aria-pressed="false"><span class="player-name">Black</span></button>
         </div>
         <div class="status">White's turn</div>
+        <button id="open-book" hidden aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/>
+            </svg><span>Разбор партии</span>
+        </button>
+        <dialog id="book" aria-labelledby="book-title">
+          <div class="book-head">
+            <div><h2 id="book-title">Разбор партии</h2><small id="summary" aria-live="polite"></small></div>
+            <div class="sound-tools"><button type="button" id="book-close" aria-label="Закрыть разбор" autofocus>×</button></div>
+          </div>
+          <div class="pages">
+            <div id="page" tabindex="0">
+              <div class="spread">
+                <section>
+                  <div id="mini" role="img"></div>
+                  <div class="transport">
+                    <button id="prev" aria-label="Предыдущий ход">‹</button>
+                    <button id="play">↻ Повторить</button>
+                    <button id="next" aria-label="Следующий ход">›</button>
+                  </div>
+                  <div id="caption" aria-live="polite"></div>
+                </section>
+                <section><h3 id="top-title">Лучшие моменты</h3><div id="best"></div>
+                  <small class="note">Выбери момент или ход из списка, чтобы посмотреть повтор.</small>
+                </section>
+              </div>
+              <h3 class="history-title">Все ходы</h3>
+              <div id="history"></div>
+              <small class="note">Оценки приблизительные. Движок сравнивает варианты коротким поиском. Книжные ходы определяются по встроенному списку дебютов.</small>
+            </div>
+            <div id="rail" aria-hidden="true"><div id="thumb"></div></div>
+          </div>
+        </dialog>
         <div class="chess-container"><div class="chessboard" id="chessboard"></div></div>
         <div class="captured-pieces">
             <div class="captured" id="captured-white"></div>
@@ -717,6 +886,33 @@ function handle(msg, post) {
     score: rootScore, depth: reached, nodes: nodes, ms: Date.now() - t0
   });
 }
+// Compare all legal alternatives at the same completed depth, off the playing thread.
+handle.review = function (pos) {
+  if (tableSeed !== 42) { buildTables(42); clearTT(); }
+  setPosition(pos.codes, pos.black ? 1 : 0, pos.castle);
+  gameSet = new Set();
+  pathH1[0] = h1; pathH2[0] = h2;
+  searchGen = (searchGen + 1) & 255;
+  nodes = 0; stopped = false; completedDepth = 0; deadline = Date.now() + 85;
+  const count = gen(0,false,0), moves = MOV[0].slice(0,count);
+  let scores = [];
+  for (let depth = 1; depth <= 3; depth++) {
+    const round = [];
+    for (const m of moves) {
+      if (!make(m,0)) continue;
+      const score = -search(depth,-INF,INF,1,false,isAttacked(kingSq[side],side^1));
+      unmake(m,0);
+      if (stopped) break;
+      round.push({uci:sqName(m&63)+sqName((m>>6)&63), score});
+    }
+    if (stopped) break;
+    scores = round.sort((a,b)=>b.score-a.score);
+    completedDepth = depth;
+    if (Date.now() >= deadline) break;
+  }
+  return {scores, depth:completedDepth+1, opening:!!(BOOK[pos.uci] ||
+    (pos.first && (BOOK[pos.first] || []).includes(pos.uci)))};
+};
 handle._debug = { setPosition: setPosition, evaluate: evaluate, gen: gen, make: make, unmake: unmake, MOV: MOV,
   state: function () { return { cr: cr, mg: mg, eg: eg, phase: phase, h1: h1, h2: h2, np: np.slice(), bishops: bishops.slice(), pf: Array.from(pawnFile) }; },
   board: board, buildTables: buildTables, getSide: function () { return side; }, getCr: function () { return cr; } };
@@ -726,17 +922,273 @@ return handle;
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // ===== SVG-фигуры (взяты из browschess) =====
-            const PIECE_SVG = {
-                pawn: `<circle class="shape" cx="22.5" cy="13.5" r="6.3"/><path class="shape" d="M 17 22 Q 22.5 19.4 28 22 L 30.2 32.5 Q 22.5 35.6 14.8 32.5 Z"/><rect class="shape" x="10.5" y="33" width="24" height="7" rx="3.5"/>`,
-                rook: `<path class="shape" d="M 11.5 16 L 11.5 11 Q 11.5 8.6 14 8.6 L 17 8.6 L 17 12.4 L 20.8 12.4 L 20.8 8.6 L 24.2 8.6 L 24.2 12.4 L 28 12.4 L 28 8.6 L 31 8.6 Q 33.5 8.6 33.5 11 L 33.5 16 Z"/><path class="shape" d="M 15.5 16 L 29.5 16 L 31.5 33 L 13.5 33 Z"/><rect class="shape" x="10.5" y="33" width="24" height="7" rx="3.5"/>`,
-                knight: `<path class="shape" d="M 14 33 C 14 26.5 15.5 23 18.5 20.5 C 19.8 19.3 18.5 18 16.8 17.4 C 13.5 16.2 11 14.4 11 11.5 C 11 8.5 14 6.3 17.4 6 C 18 4.4 19.6 2.9 21.9 3.7 C 24.1 4.5 24.7 6.3 24.1 8.1 C 27.6 9.1 29.3 11.7 29.9 15.2 C 30.6 19.6 31.1 26 31.6 33 Z"/><circle class="line-dot" cx="16.5" cy="12" r="1.2"/>`,
-                bishop: `<circle class="shape" cx="22.5" cy="8" r="2.7"/><path class="shape" d="M 22.5 11 Q 30.5 17 30.5 24.5 Q 30.5 29 22.5 30 Q 14.5 29 14.5 24.5 Q 14.5 17 22.5 11 Z"/><path class="shape" d="M 15.5 29 Q 22.5 32.2 29.5 29 L 30.5 33 Q 22.5 36 14.5 33 Z"/><rect class="shape" x="10.5" y="33" width="24" height="7" rx="3.5"/>`,
-                queen: `<circle class="shape" cx="22.5" cy="7.4" r="2.4"/><circle class="shape" cx="12" cy="11.6" r="2.4"/><circle class="shape" cx="33" cy="11.6" r="2.4"/><path class="shape" d="M 11 13 L 14.6 23.5 Q 22.5 27 30.4 23.5 L 34 13 L 27.4 17.8 L 22.5 10.6 L 17.6 17.8 Z"/><path class="shape" d="M 15 25 Q 22.5 28.8 30 25 L 31 33 Q 22.5 36 14 33 Z"/><rect class="shape" x="10.5" y="33" width="24" height="7" rx="3.5"/>`,
-                king: `<path class="line" d="M 22.5 4.5 L 22.5 11.5 M 19 8 L 26 8"/><path class="shape" d="M 12.5 22 Q 12.5 11.5 22.5 11.5 Q 32.5 11.5 32.5 22 Z"/><path class="shape" d="M 13.5 22 Q 22.5 26.5 31.5 22 L 32 29 Q 22.5 33 13 29 Z"/><rect class="shape" x="10.5" y="33" width="24" height="7" rx="3.5"/>`
+            let language=navigator.language.toLowerCase().startsWith('ru')?'ru':'en';
+            try{
+                const saved=localStorage.getItem('chess.language');
+                if(['ru','en'].includes(saved)) language=saved;
+            }catch{}
+            const local=(ru,en)=>language==='ru'?ru:en;
+            const labels=[
+                ['h1','Шахматы','Browser Chess'],
+                ['[data-difficulty=easy]','Лёгкий','Easy'],
+                ['[data-difficulty=medium]','Средний','Medium'],
+                ['[data-difficulty=hard]','Сложный','Hard'],
+                ['[data-side=white] span','Белые','White'],
+                ['[data-side=black] span','Чёрные','Black'],
+                ['#new-game','Новая игра','New Game'],
+                ['#undo-move','Отменить ход','Undo Move'],
+                ['#hint','Подсказка','Hint'],
+                ['.instructions h2','Как играть','How to Play'],
+                ['#open-book span, #book-title','Разбор партии','Game review'],
+                ['#play','↻ Повторить','↻ Replay'],
+                ['.history-title','Все ходы','All moves'],
+                ['.spread .note','Выбери момент или ход из списка, чтобы посмотреть повтор.','Select a highlight or a move to watch the replay.'],
+                ['#history + .note','Оценки приблизительные. Движок сравнивает варианты коротким поиском. Книжные ходы определяются по встроенному списку дебютов.','Ratings are estimates based on a short engine search. Book moves come from the built-in opening list.'],
+                ['#volume-panel label','Громкость','Volume']
+            ];
+            const rules=[
+                'Выбери белых или чёрных. Сторону можно менять без сброса партии.',
+                'Нажми на фигуру, чтобы выбрать её. Клетка подсветится синим.',
+                'Зелёные точки показывают доступные ходы, красные круги — взятия.',
+                '<b>Шах:</b> защити короля. <b>Мат</b> приносит победу, пат означает ничью.',
+                '<b>Рокировка:</b> передвинь короля на две клетки к ладье. Обе фигуры должны быть на исходных местах и ещё не ходить.',
+                'Взятые фигуры появляются на панели под доской.'
+            ];
+            document.querySelectorAll('.instructions li').forEach((el,i)=>labels.push(['.instructions li:nth-child('+(i+1)+')',rules[i],el.innerHTML]));
+            const themeButton=document.querySelector('.theme-toggle');
+            let manualTheme=false;
+            function applyTheme(dark){
+                document.body.classList.toggle('dark-theme',dark);
+                themeButton.textContent=dark?'☀️':'🌙';
+                themeButton.title=dark?local('Светлая тема','Light theme'):local('Тёмная тема','Dark theme');
+                themeButton.setAttribute('aria-label',themeButton.title);
+            }
+            browserTheme.addEventListener('change',e=>{if(!manualTheme)applyTheme(e.matches);});
+            themeButton.onclick=()=>{
+                manualTheme=true;
+                applyTheme(!document.body.classList.contains('dark-theme'));
+            };
+            const translated={
+                'Бриллиантовый':'Brilliant','Отличный':'Great','Нейтральный':'Neutral','Плохой ход':'Mistake','Зевок':'Blunder','Книжный ход':'Book move',
+                'Итальянская партия':'Italian Game','Тихая игра':'Giuoco Piano','Защита двух коней':'Two Knights Defense',
+                'Испанская партия':'Ruy Lopez','Шотландская партия':'Scotch Game','Французская защита':'French Defense',
+                'Французская защита, вариант продвижения':'French Defense, Advance Variation',
+                'Сицилианская защита':'Sicilian Defense','Защита Каро — Канн':'Caro-Kann Defense','Скандинавская защита':'Scandinavian Defense',
+                'Защита Филидора':'Philidor Defense','Русская партия':'Petrov Defense','Королевский гамбит':"King’s Gambit",
+                'Ферзевый гамбит':"Queen’s Gambit",'Отказанный ферзевый гамбит':"Queen’s Gambit Declined",
+                'Славянская защита':'Slav Defense','Принятый ферзевый гамбит':"Queen’s Gambit Accepted",'Лондонская система':'London System',
+                'Староиндийская защита':"King’s Indian Defense",'Английское начало':'English Opening','Дебют Рети':'Réti Opening',
+                'Дебютная теория':'Opening theory','Основной вариант дебюта':'Main opening line',
+                'Без заметной потери преимущества':'Little change in evaluation','Оценка недоступна':'No evaluation available',
+                'Мат':'Checkmate','Допускает форсированный мат':'Allows forced mate','Упущен форсированный мат':'Missed forced mate',
+                'Мат уже был неизбежен':'Mate was already inevitable','Потеря материала':'Loses material',
+                'Резкое ухудшение позиции':'Major positional loss','Упущен более сильный вариант':'Missed a stronger move',
+                'Жертва ведёт к форсированному мату':'Sacrifice leads to forced mate','Жертва с решающей компенсацией':'Sacrifice with decisive compensation',
+                'Ведёт к мату':'Leads to mate','Выигрыш материала':'Wins material','Сильнее остальных продолжений':'Clearly the strongest move',
+                'Единственный легальный ход':'Only legal move'
+            };
+            const tr=text=>local(text,translated[text]||text);
+            const reason=r=>tr(r.why||'')+(r.better?local(' · Лучше ',' · Better ')+r.better:'');
+            function changeLanguage(lang){
+                language=lang;
+                document.documentElement.lang=lang;
+                document.title=local('Шахматы','Browser Chess');
+                for(const [selector,ru,en] of labels)
+                    document.querySelectorAll(selector).forEach(el=>el.innerHTML=local(ru,en));
+                for(const [selector,ru,en] of [
+                    ['.language','Язык','Language'],['.game-info','Играть за','Play as'],
+                    ['.ambient-toggle','Фоновая музыка','Background music'],['#book-close','Закрыть разбор','Close review'],
+                    ['#prev','Предыдущий ход','Previous move'],['#next','Следующий ход','Next move']
+                ])document.querySelectorAll(selector).forEach(el=>el.setAttribute('aria-label',local(ru,en)));
+                document.querySelectorAll('[data-lang]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.lang===lang)));
+                applyTheme(document.body.classList.contains('dark-theme'));
+                refreshSound();
+                renderBoard();
+                updateStatus();
+                if(thinkingReq!==null) document.querySelector('.status').textContent=thinkingLabel()+'…';
+                if(records.length){
+                    byId('history').replaceChildren(...records.map(r=>moveRow(r)));
+                    if(finished)finishReview();
+                    else {
+                        summary(records.filter(r=>r.why).length);
+                        byId('best').textContent=local('Сравниваем ходы…','Comparing moves…');
+                    }
+                }
+            }
+            // Синтезируем фон локально, без аудиофайлов и сетевых запросов.
+            function setupAmbience() {
+                const button = document.querySelector('.ambient-toggle');
+                const inBook = button.cloneNode(true);
+                document.getElementById('book-close').before(inBook);
+                const Audio = window.AudioContext || window.webkitAudioContext;
+                let enabled = true, audio, bus, timer, pauseTimer, nextBar = 0, bar = 0;
+                const key = 'browser-chess.ambient';
+                try { enabled = localStorage.getItem(key) !== 'off'; } catch {}
+                let volume=52;
+                try {
+                    const saved=Number(localStorage.getItem(key+'.volume'));
+                    if(Number.isInteger(saved) && saved>0 && saved<=100)volume=saved;
+                } catch {}
+                const panel=document.createElement('div');
+                panel.id='volume-panel';
+                panel.hidden=true;
+                panel.innerHTML='<label for="music-level">Громкость</label><output for="music-level"></output><input id="music-level" type="range" min="0" max="100">';
+                const slider=panel.querySelector('input'), percent=panel.querySelector('output');
+                button.after(panel);
+                let hideTimer;
+                function hideVolume(){
+                    clearTimeout(hideTimer);
+                    panel.hidden=true;
+                    for(const el of [button,inBook])el.setAttribute('aria-expanded','false');
+                }
+                function dismissLater(){
+                    clearTimeout(hideTimer);
+                    hideTimer=setTimeout(hideVolume,4000);
+                }
+                function showVolume(el){
+                    hideVolume();
+                    el.after(panel);
+                    panel.hidden=false;
+                    el.setAttribute('aria-expanded','true');
+                    dismissLater();
+                }
+                panel.onpointerdown=()=>clearTimeout(hideTimer);
+                panel.onpointerup=panel.onpointercancel=dismissLater;
+                panel.onkeydown=e=>{
+                    e.stopPropagation();
+                    if(e.key==='Escape'){
+                        e.preventDefault();
+                        panel.previousElementSibling.focus();
+                        hideVolume();
+                    }else dismissLater();
+                };
+                document.addEventListener('pointerdown',e=>{
+                    if(!e.target.closest('#volume-panel,.ambient-toggle'))hideVolume();
+                });
+                document.getElementById('book').addEventListener('close',hideVolume);
+                slider.oninput=()=>{
+                    enabled=slider.valueAsNumber>0;
+                    if(enabled)volume=slider.valueAsNumber;
+                    saveSound();
+                    if(!slider.matches(':active'))dismissLater();
+                };
+                function saveSound(){
+                    try {
+                        localStorage.setItem(key,enabled?'on':'off');
+                        localStorage.setItem(key+'.volume',String(volume));
+                    } catch {}
+                    render(); sync();
+                }
+                const chords = [
+                    [50,57,61,64], [45,52,59,61], [47,54,57,62], [43,50,57,59],
+                    [50,57,62,66], [42,49,57,61], [43,50,59,62], [45,52,57,64]
+                ];
+                function note(midi, start, attack, length, volume, cents=0) {
+                    const osc = audio.createOscillator(), env = audio.createGain();
+                    osc.frequency.value = 440 * 2 ** ((midi-69+cents/100)/12);
+                    env.gain.setValueAtTime(0,start);
+                    env.gain.linearRampToValueAtTime(volume,start+attack);
+                    env.gain.exponentialRampToValueAtTime(.00001,start+length);
+                    osc.connect(env).connect(bus);
+                    osc.start(start); osc.stop(start+length);
+                }
+                function schedule() {
+                    if (audio.currentTime + .45 < nextBar) return;
+                    const t = Math.max(nextBar,audio.currentTime+.03);
+                    const chord = chords[bar % chords.length];
+                    chord.forEach((pitch,i)=>{
+                        note(pitch,t+i*.17,2.4,15,.047-i*.006);
+                        note(pitch,t+i*.17,2.8,14,.014,i%2 ? 5 : -5);
+                    });
+                    // Тихие высокие ноты с коротким обертоном.
+                    const accents = bar%3===0 ? [1.1,2.55,4.7] : [1.8,4.1];
+                    accents.forEach((offset,i)=>{
+                        const pitch=chord[(bar+i*2+1)%4]+12;
+                        note(pitch,t+offset,.07,5,.023);
+                        note(pitch+12,t+offset,.05,2,.004);
+                    });
+                    nextBar=t+6.6; bar++;
+                }
+                function render() {
+                    slider.value=enabled?volume:0;
+                    percent.value=slider.value+'%';
+                    slider.setAttribute('aria-valuetext',percent.value);
+                    for (const el of [button,inBook]) {
+                        el.disabled = !Audio;
+                        el.setAttribute('aria-pressed',String(enabled && !!Audio));
+                    el.title = !Audio ? local('Фоновая музыка недоступна','Audio unavailable') :
+                        enabled ? local('Выключить фоновую музыку','Mute music') : local('Включить фоновую музыку','Enable music');
+                    }
+                }
+                function sync() {
+                    clearTimeout(pauseTimer);
+                    if (!enabled || document.hidden) {
+                        clearInterval(timer); timer=null;
+                        if (!audio) return;
+                        bus.gain.setTargetAtTime(0,audio.currentTime,.016);
+                        pauseTimer=setTimeout(()=>audio.suspend().catch(()=>{}),110);
+                        return;
+                    }
+                    if (!Audio) return;
+                    if (!audio) {
+                        audio=new Audio();
+                        bus=audio.createGain(); bus.gain.value=0; bus.connect(audio.destination);
+                    }
+                    if (audio.state!=='running') audio.resume().catch(()=>{});
+                    bus.gain.setTargetAtTime(volume/100,audio.currentTime,.05);
+                    if (!timer) { schedule(); timer=setInterval(schedule,250); }
+                }
+                function start(e) {
+                    if(e.target.closest('.ambient-toggle')) return;
+                    if(enabled && audio?.state!=='running') sync();
+                }
+                for (const el of [button,inBook]) {
+                    el.setAttribute('aria-controls',panel.id);
+                    el.setAttribute('aria-expanded','false');
+                    el.onclick=()=>{
+                        enabled=!enabled;
+                        saveSound();
+                        showVolume(el);
+                    };
+                }
+                document.addEventListener('click',start,true);
+                document.addEventListener('keydown',start);
+                document.addEventListener('visibilitychange',()=>{ if(audio) sync(); });
+                return render;
+            }
+            const refreshSound=setupAmbience();
+            const foot = `
+                <path d="M22 56 Q40 53 58 56 C70 58 70 71 59 71 Q40 73 21 71 C10 71 10 58 22 56Z"/>
+                <path class="shade" d="M16 64 Q40 70 64 64 Q64 69 57 69 Q40 71 23 69 Q16 69 16 64Z"/>`;
+            const neck = `<path d="M25 35H55 Q50 48 60 59 H20 Q30 48 25 35Z"/>`;
+            const pieces = {
+                pawn: `<g transform="scale(1.777778)" stroke-width="1.8"><circle cx="22.5" cy="13.5" r="6.3"/><path d="M 17 22 Q 22.5 19.4 28 22 L 30.2 32.5 Q 22.5 35.6 14.8 32.5 Z"/><rect x="10.5" y="33" width="24" height="7" rx="3.5"/></g>`,
+                rook: `
+                    <path d="M21 59 Q27 48 23 34 H57 Q53 48 59 59Z"/>
+                    <path d="M15 18 C15 9 28 9 28 18 V21 A3 3 0 0 0 34 21 V17 C34 8 46 8 46 17 V21 A3 3 0 0 0 52 21 V18 C52 9 65 9 65 18 V26 Q65 36 55 37 Q40 39 25 37 Q15 36 15 26Z"/>${foot}`,
+                knight: `
+                    <path d="M19 58 C20 49 33 47 35 36 Q21 50 13 41 C4 32 19 26 24 18 C22 5 31 7 36 14 C55 11 69 29 60 58Z"/>
+                    <path class="shade" d="M37 16 C54 16 66 29 58 54 L50 54 Q59 24 37 16Z"/>
+                    <path class="cut" d="M35 36 Q39 33 39 29 M16 42 Q20 42 21 39"/>
+                    <circle class="eye" cx="27" cy="25" r="3.1"/>${foot}`,
+                bishop: `
+                    ${neck}
+                    <circle cx="40" cy="12" r="6.5"/>
+                    <path d="M34 16 Q40 12 46 16 C67 31 58 45 40 45 C22 45 13 31 34 16Z"/>
+                    <path class="cut" d="M51 21L39 33" style="stroke-width:4.8"/>${foot}`,
+                queen: `
+                    ${neck}
+                    <path d="M14 19 Q24 29 29 26 Q35 24 40 10 Q45 24 51 26 Q56 29 66 19 Q63 40 54 41 Q40 44 26 41 Q17 40 14 19Z"/>
+                    <circle cx="14" cy="18" r="6"/><circle cx="40" cy="11" r="6.3"/><circle cx="66" cy="18" r="6"/>${foot}`,
+                king: `
+                    ${neck}
+                    <path d="M36 23 V18 H33 A4 4 0 0 1 33 10 H36 V8 A4 4 0 0 1 44 8 V10 H47 A4 4 0 0 1 47 18 H44 V23Z"/>
+                    <path d="M27 44 C5 35 17 14 32 23 Q40 17 48 23 C63 14 75 35 53 44 Q40 41 27 44Z"/>
+                    <path class="cut" d="M32 23 Q28 29 35 36 M48 23 Q52 29 45 36"/>${foot}`
             };
             function pieceSVG(piece) {
-                return `<svg class="pc" viewBox="0 0 45 45" preserveAspectRatio="xMidYMid meet">${PIECE_SVG[piece.type]}</svg>`;
+                const label=local((piece.color==='white'?'Белые':'Чёрные')+' · '+names[types.indexOf(piece.type)],piece.color+' '+piece.type);
+                return `<svg class="pc ${piece.color}" viewBox="0 0 80 80" role="img" aria-label="${label}">${pieces[piece.type]}</svg>`;
             }
 
             const gameState = {
@@ -1133,6 +1585,7 @@ return handle;
                 const isPawnMove = piece.type === 'pawn';
                 const isCapture = !!capturedPiece;
                 const moveInfo = { from: { row: fromRow, col: fromCol }, to: { row: toRow, col: toCol }, piece, captured: capturedPiece, pieceHadMoved: piece.hasMoved, isCastling, rookMove: null, halfMoveClockBefore: gameState.halfMoveClock };
+                moveInfo.position = {codes:boardToCodes(), castle:castleRightsMask(), black:piece.color==='black'};
                 let castle = null;
                 if (isCastling) {
                     const rookFromCol = toCol === 6 ? 7 : 0;
@@ -1171,22 +1624,292 @@ return handle;
                 } else if (isInsufficientMaterial()) {
                     gameState.gameOver = true; gameState.winner = 'draw'; gameState.drawReason = 'insufficient material';
                 }
+                moveInfo.check = inCheck;
+                moveInfo.mate = inCheck && !legalMoves.length;
                 updateStatus(inCheck);
                 scheduleBot();
             }
 
+            const byId = id => document.getElementById(id);
+            const book = byId('book'), page = byId('page'), mini = byId('mini');
+            const rail = byId('rail'), thumb = byId('thumb');
+            const names = ['', 'Пешка','Конь','Слон','Ладья','Ферзь','Король'];
+            const pieceName=n=>local(names[n],['','Pawn','Knight','Bishop','Rook','Queen','King'][n]);
+            const types = ['', 'pawn','knight','bishop','rook','queen','king'];
+            const values = [0,1,3,3,5,9,0];
+            const grades = {
+                brilliant:['!!','Бриллиантовый'], great:['!','Отличный'], even:['−','Нейтральный'],
+                miss:['?','Плохой ход'], blunder:['??','Зевок'], opening:[byId('open-book').querySelector('svg').outerHTML,'Книжный ход']
+            };
+            const lines = [
+                ['Итальянская партия','e2e4 e7e5 g1f3 b8c6 f1c4'],
+                ['Тихая игра','e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4'],
+                ['Защита двух коней','e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 f3g5 d7d5'],
+                ['Испанская партия','e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1'],
+                ['Шотландская партия','e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4'],
+                ['Французская защита','e2e4 e7e6 d2d4 d7d5'],
+                ['Французская защита, вариант продвижения','e2e4 e7e6 d2d4 d7d5 e4e5 c7c5'],
+                ['Сицилианская защита','e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4 g8f6 b1c3'],
+                ['Защита Каро — Канн','e2e4 c7c6 d2d4 d7d5'],
+                ['Скандинавская защита','e2e4 d7d5 e4d5 d8d5'],
+                ['Защита Филидора','e2e4 e7e5 g1f3 d7d6 d2d4'],
+                ['Русская партия','e2e4 e7e5 g1f3 g8f6'],
+                ['Королевский гамбит','e2e4 e7e5 f2f4 e5f4'],
+                ['Ферзевый гамбит','d2d4 d7d5 c2c4'],
+                ['Отказанный ферзевый гамбит','d2d4 d7d5 c2c4 e7e6 b1c3 g8f6'],
+                ['Славянская защита','d2d4 d7d5 c2c4 c7c6'],
+                ['Принятый ферзевый гамбит','d2d4 d7d5 c2c4 d5c4'],
+                ['Лондонская система','d2d4 d7d5 c1f4 g8f6 e2e3'],
+                ['Староиндийская защита','d2d4 g8f6 c2c4 g7g6 b1c3 f8g7'],
+                ['Английское начало','c2c4 e7e5 b1c3 g8f6'],
+                ['Дебют Рети','g1f3 d7d5 c2c4']
+            ];
+            const indexOfSquare = sq => sq.row*8+sq.col;
+            const coord = n => 'abcdefgh'[n%8]+(8-(n>>3));
+            const labelMove = u => u.slice(0,2)+'–'+u.slice(2);
+            let records=[], selected=0, analyzer=null, generation=0, finished=false, replayTimer;
+            function clearReview(){
+                if(!records.length) return;
+                generation++; analyzer?.terminate(); analyzer=null;
+                records=[]; finished=false;
+                if(book.open) book.close();
+                mini.replaceChildren(); byId('history').replaceChildren(); byId('best').replaceChildren();
+            }
+            function makeRecords(){
+                let prefix='';
+                return gameState.moveHistory.map((m,i)=>{
+                    const from=indexOfSquare(m.from), to=indexOfSquare(m.to), uci=coord(from)+coord(to);
+                    const {codes,black}=m.position, type=codes[from]&7, taken=codes[to]&7;
+                    const promo=type===1 && (to<8 || to>=56);
+                    const notation=m.isCastling ? (to%8===6?'O-O':'O-O-O') :
+                        coord(from)+(taken?'×':'–')+coord(to)+(promo?'=Q':'');
+                    const title=(1+(i>>1))+(black?'… ':'. ')+notation+(m.mate?'#':m.check?'+':'');
+                    if(i<10) prefix+=(i?' ':'')+uci;
+                    const matches=i<10 ? lines.filter(([,line])=>line===prefix || line.startsWith(prefix+' ')) : [];
+                    const opening=matches.length===1 ? matches[0][0] :
+                        (matches.length ? (i===0 ? 'Дебютная теория' : 'Основной вариант дебюта') : '');
+                    return {m,i,from,to,uci,type,taken,promo,title,opening,black,codes};
+                });
+            }
+            function classify(r,result){
+                const {scores,depth}=result, best=scores[0], actual=scores.find(s=>s.uci===r.uci);
+                const following=records[r.i+1], reply=following?.to===r.to && following.taken;
+                const prev=records[r.i-1];
+                const recapture=prev?.to===r.to && prev.taken;
+                const exchange=values[r.taken]+(r.promo?8:0)-(reply?values[following.taken]:0);
+                const gain=exchange-(recapture?values[prev.taken]:0);
+                const sacrifice=reply && exchange<=-2 && r.type!==6;
+                const loss=actual ? best.score-actual.score : 0;
+                const margin=scores.length>1 ? best.score-scores[1].score : 0;
+                const mateAllowed=actual && actual.score < -29800 && best.score >= -29800;
+                const mateFound=actual && actual.score > 29800;
+                const missedMate=best?.score>29800 && !mateFound;
+                let grade='even', why='Без заметной потери преимущества';
+                if(r.opening || (r.i<2 && result.opening)){
+                    grade='opening'; why=r.opening || 'Дебютная теория';
+                } else if(!actual){
+                    grade=null; why='Оценка недоступна';
+                } else if(r.m.mate){
+                    grade='great'; why='Мат';
+                } else if(mateAllowed){
+                    grade='blunder'; why='Допускает форсированный мат';
+                } else if(missedMate || (actual.score < -29800 && best.score < -29800)){
+                    if(missedMate){ grade='miss'; why='Упущен форсированный мат'; }
+                    else why='Мат уже был неизбежен';
+                } else if(loss>=250 && !mateFound){
+                    grade='blunder'; why=gain<=-2?'Потеря материала':'Резкое ухудшение позиции';
+                } else if(loss>=95 && !mateFound){
+                    grade='miss'; why='Упущен более сильный вариант';
+                } else if(sacrifice && depth>=3 && scores.length>=6 && !loss && margin>=150 && actual.score>=90 && scores[1].score<220){
+                    grade='brilliant'; why=mateFound?'Жертва ведёт к форсированному мату':'Жертва с решающей компенсацией';
+                } else if(mateFound || (loss<=35 && actual.score> -200 && (gain>=2 || margin>=75))){
+                    grade='great'; why=mateFound?'Ведёт к мату':gain>=2?'Выигрыш материала':'Сильнее остальных продолжений';
+                } else if(scores.length===1) why='Единственный легальный ход';
+                if(grade==='miss'||grade==='blunder') r.better=labelMove(best.uci);
+                const score=({brilliant:120,great:70,even:15,opening:5,miss:-50,blunder:-100})[grade]??-200;
+                Object.assign(r,{grade,why,rank:score+(r.m.mate?44:0)+Math.max(0,gain)*3+(r.m.check?6:0)+(r.m.isCastling?4:0)+Math.min(margin,200)/40});
+            }
+            function badge(r){
+                if(!r.grade) return '<span class="badge even" aria-label="'+local('Нет оценки','Unrated')+'">…</span>';
+                const [mark,key]=grades[r.grade],label=tr(key);
+                return '<span class="badge '+r.grade+'" title="'+label+'" aria-label="'+label+'">'+mark+'</span>';
+            }
+            function moveRow(r,rank){
+                const row=document.createElement('button');
+                row.className='move'; row.dataset.index=r.i;
+                row.setAttribute('aria-current',String(r.i===selected));
+                const who=r.black?local('Чёрные','Black'):local('Белые','White');
+                const name=r.grade?tr(grades[r.grade][1]):(reason(r)||local('Анализ…','Analyzing…'));
+                row.innerHTML=(rank?'<span class="rank">'+rank+'</span>':'')+
+                    '<span class="notation">'+r.title+'<small>'+who+' · '+pieceName(r.type)+'</small></span>'+
+                    (rank?'':'<span class="explain">'+name+'<small>'+reason(r)+'</small></span>')+badge(r);
+                row.onclick=()=>showMoment(r.i,true);
+                return row;
+            }
+            function showCaption(r,frame=r){
+                const detail=r.m.isCastling?local('Рокировка','Castling'):pieceName(r.type)+(r.taken?' × '+pieceName(r.taken).toLowerCase():'');
+                const sequence=r.combo?records.slice(r.i,r.i+3).map(item=>item===frame?'<b>'+item.title+'</b>':item.title).join(' → '):'<b>'+r.title+'</b> · '+detail;
+                byId('caption').innerHTML=sequence+'<small>'+(reason(r)||local('Идёт анализ…','Analyzing…'))+'</small>';
+                mini.setAttribute('aria-label',frame.title+' '+pieceName(frame.type));
+            }
+            function showMoment(i,scroll=false,step=0){
+                clearTimeout(replayTimer);
+                if(!records[i]) return;
+                selected=i;
+                const start=records[i], r=records[i+step], flipped=gameState.human==='black';
+                mini.replaceChildren();
+                function place(n,cls,code){
+                    const slot=document.createElement('i'), k=flipped?63-n:n;
+                    slot.style.left=(k%8)*12.5+'%';slot.style.top=(k>>3)*12.5+'%';slot.className=cls;
+                    if(code) slot.innerHTML=pieceSVG({color:code>7?'black':'white',type:types[code&7]});
+                    mini.append(slot); return slot;
+                }
+                for(let n=0;n<64;n++)if(((n>>3)+(n%8))%2)place(n,'tile');
+                const rook=r.m.rookMove, rookFrom=rook?indexOfSquare(rook.from):-1;
+                place(r.from,'source');place(r.to,'target');
+                r.codes.forEach((code,n)=>{
+                    if(code && ![r.from,r.to,rookFrom].includes(n)) place(n,'quiet',code);
+                });
+                const timing={delay:REDUCED_MOTION?0:430,duration:REDUCED_MOTION?0:690,fill:'both',easing:'ease-in-out'};
+                function glide(from,to,promote=false){
+                    const slot=place(to,'moving',r.codes[from]);
+                    const dx=(from%8-to%8)*(flipped?-100:100), dy=((from>>3)-(to>>3))*(flipped?-100:100);
+                    const frames=[{transform:'translate('+dx+'%,'+dy+'%)'}];
+                    if((r.codes[from]&7)===2) frames.push({transform:'translate('+dx*.5+'%,'+(dy*.5-28)+'%) scale(1.13)'});
+                    frames.push({transform:'none'});
+                    const end=()=>{if(promote)slot.innerHTML=pieceSVG({type:'queen',color:r.black?'black':'white'});};
+                    if(!slot.animate){end();return;}
+                    slot.animate(frames,timing).onfinish=end;
+                }
+                if(r.taken && mini.animate) place(r.to,'victim',r.codes[r.to]).animate([
+                    {opacity:1},{opacity:1,offset:.65},{opacity:0,transform:'scale(.35)'}],timing);
+                glide(r.from,r.to,r.promo);
+                if(rook)glide(rookFrom,indexOfSquare(rook.to));
+                byId('prev').disabled=i===0;byId('next').disabled=i===records.length-1;
+                book.querySelectorAll('.move').forEach(el=>el.setAttribute('aria-current',String(+el.dataset.index===i)));
+                showCaption(start,r);
+                if(start.combo && step<2 && !REDUCED_MOTION)
+                    replayTimer=setTimeout(()=>showMoment(i,false,step+1),1480);
+                if(scroll) page.scrollTo({top:0,behavior:REDUCED_MOTION?'instant':'smooth'});
+            }
+            function syncThumb(){
+                const max=page.scrollHeight-page.clientHeight;
+                rail.hidden=max<=1;
+                if(rail.hidden)return;
+                const h=Math.max(32,rail.clientHeight*page.clientHeight/page.scrollHeight);
+                thumb.style.height=h+'px';
+                thumb.style.top=(rail.clientHeight-h)*page.scrollTop/max+'px';
+            }
+            let grab=0;
+            function dragPage(e){
+                if(!rail.hasPointerCapture(e.pointerId))return;
+                const ratio=(e.clientY-rail.getBoundingClientRect().top-grab)/(rail.clientHeight-thumb.offsetHeight);
+                page.scrollTop=ratio*(page.scrollHeight-page.clientHeight);
+            }
+            rail.onpointerdown=e=>{
+                grab=e.target===thumb?e.clientY-thumb.getBoundingClientRect().top:thumb.offsetHeight/2;
+                rail.setPointerCapture(e.pointerId); dragPage(e);
+            };
+            rail.onpointermove=dragPage;
+            page.onscroll=syncThumb;
+            new ResizeObserver(syncThumb).observe(page);
+            function summary(n){
+                const result=gameState.winner==='draw'?local('Ничья','Draw'):gameState.winner==='white'?local('Победа белых','White wins'):local('Победа чёрных','Black wins');
+                byId('summary').textContent=result+' · '+(finished?local('Ходов: ','Moves: ')+records.length:local('Анализ ','Analyzing ')+n+' / '+records.length);
+            }
+            function finishReview(){
+                finished=true; summary(records.length);
+                for(const r of records){
+                    const payoff=records[r.i+2];
+                    r.combo=!!payoff && (r.grade==='brilliant' || (r.m.check && payoff.m.mate));
+                }
+                analyzer?.terminate(); analyzer=null;
+                const top=records.filter(r=>r.grade && !['miss','blunder'].includes(r.grade))
+                    .sort((a,b)=>b.rank-a.rank).slice(0,5);
+                byId('top-title').textContent=top.length===5?local('Топ-5 моментов','Top 5 highlights'):local('Лучшие моменты','Highlights');
+                byId('best').replaceChildren(...top.map((r,j)=>moveRow(r,j+1)));
+                if(!top.length)byId('best').textContent=local('Нет оценённых удачных ходов','No highlights available');
+                if(book.open && !manual && top.length)showMoment(top[0].i);
+                syncThumb();
+            }
+            let manual=false;
+            function analyze(){
+                const run=++generation;
+                let i=0, fallback;
+                function accept(result){
+                    if(run!==generation)return;
+                    const r=records[i];
+                    classify(r,result);
+                    byId('history').children[i].replaceWith(moveRow(r));
+                    if(i===selected)showCaption(r);
+                    summary(++i);
+                    if(i===records.length)finishReview();
+                    else send();
+                }
+                function send(){
+                    if(run!==generation)return;
+                    const r=records[i];
+                    const pos={...r.m.position,uci:r.uci,first:i===1?records[0].uci:null};
+                    if(analyzer)analyzer.postMessage(pos);
+                    else setTimeout(()=>{
+                        if(run!==generation)return;
+                        if(!fallback)fallback=new Function(ENGINE_SRC+'\nreturn handle.review;')();
+                        accept(fallback(pos));
+                    },10);
+                }
+                try{
+                    const code=ENGINE_SRC+'\nself.onmessage=e=>self.postMessage(handle.review(e.data));';
+                    const url=URL.createObjectURL(new Blob([code],{type:'application/javascript'}));
+                    try{analyzer=new Worker(url);}finally{URL.revokeObjectURL(url);}
+                    analyzer.onmessage=e=>accept(e.data);
+                    analyzer.onerror=()=>{
+                        if(run!==generation)return;
+                        analyzer.terminate(); analyzer=null;send();
+                    };
+                }catch{analyzer=null;}
+                send();
+            }
+            byId('open-book').onclick=()=>{
+                if(!gameState.gameOver || !gameState.moveHistory.length)return;
+                book.showModal();
+                page.scrollTop=0;
+                if(!records.length){
+                    manual=false;records=makeRecords();
+                    summary(0);
+                    byId('top-title').textContent=local('Лучшие моменты','Highlights');
+                    byId('best').textContent=local('Сравниваем ходы…','Comparing moves…');
+                    byId('history').replaceChildren(...records.map(r=>moveRow(r)));
+                    showMoment(records.length-1);
+                    analyze();
+                } else showMoment(selected);
+                syncThumb();
+            };
+            book.addEventListener('click',e=>{if(e.target.closest('.move,.transport'))manual=true;},true);
+            book.onclose=()=>clearTimeout(replayTimer);
+            byId('book-close').onclick=()=>book.close();
+            byId('prev').onclick=()=>showMoment(selected-1);
+            byId('next').onclick=()=>showMoment(selected+1);
+            byId('play').onclick=()=>showMoment(selected);
+            book.onkeydown=e=>{
+                if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+                    e.preventDefault();manual=true;showMoment(selected+(e.key==='ArrowRight'?1:-1),true);
+                }
+            };
+
             function updateStatus(inCheck) {
+                document.getElementById('open-book').hidden = !gameState.gameOver;
+                if (!gameState.gameOver) clearReview();
                 if (inCheck === undefined) inCheck = !gameState.gameOver && isKingInCheck(gameState.board, gameState.currentPlayer);
                 const el = document.querySelector('.status');
                 if (gameState.gameOver) {
                     if (gameState.winner === 'draw') {
-                        if (gameState.drawReason === 'stalemate') el.textContent = 'Stalemate — Draw';
-                        else if (gameState.drawReason === 'insufficient material') el.textContent = 'Draw — insufficient material';
-                        else el.textContent = 'Draw!';
-                    } else el.textContent = `Checkmate! ${gameState.winner === 'white' ? 'White' : 'Black'} wins!`;
+                        if (gameState.drawReason === 'stalemate') el.textContent = local('Пат — ничья','Stalemate — Draw');
+                        else if (gameState.drawReason === 'insufficient material') el.textContent = local('Ничья — недостаточно материала','Draw — insufficient material');
+                        else el.textContent = local('Ничья!','Draw!');
+                    } else el.textContent = gameState.winner==='white'?local('Мат! Белые победили!','Checkmate! White wins!'):local('Мат! Чёрные победили!','Checkmate! Black wins!');
                 } else {
-                    let t = `${gameState.currentPlayer === 'white' ? 'White' : 'Black'}'s turn`;
-                    if (inCheck) t += ' — CHECK!';
+                    let t = gameState.currentPlayer==='white'?local('Ход белых',"White's turn"):local('Ход чёрных',"Black's turn");
+                    if (inCheck) t += local(' — ШАХ!',' — CHECK!');
                     el.textContent = t;
                 }
             }
@@ -1207,13 +1930,13 @@ return handle;
                     botTimer = setTimeout(makeBotMove, 300);
             }
             function thinkingLabel() {
-                return gameState.currentPlayer === 'white' ? 'White is thinking' : 'Black is thinking';
+                return gameState.currentPlayer === 'white' ? local('Белые думают','White is thinking') : local('Чёрные думают','Black is thinking');
             }
 
             function onEngineMessage(msg) {
                 if (msg.type === 'progress') {
                     if (msg.id === thinkingReq && !gameState.gameOver && gameState.currentPlayer !== gameState.human) {
-                        document.querySelector('.status').textContent = `${thinkingLabel()}… depth ${msg.depth}`;
+                        document.querySelector('.status').textContent = thinkingLabel()+local('… глубина ','… depth ')+msg.depth;
                     }
                     return;
                 }
@@ -1324,7 +2047,10 @@ return handle;
                 updateStatus();
             }
 
-            document.querySelector('.theme-toggle').addEventListener('click', () => document.body.classList.toggle('dark-theme'));
+            document.querySelectorAll('[data-lang]').forEach(button=>button.onclick=()=>{
+                try{localStorage.setItem('chess.language',button.dataset.lang);}catch{}
+                changeLanguage(button.dataset.lang);
+            });
             document.querySelectorAll('.difficulty-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     gameState.difficulty = btn.dataset.difficulty;
@@ -1378,8 +2104,7 @@ return handle;
             });
 
             gameState.board = initializeBoard();
-            renderBoard();
-            updateStatus();
+            changeLanguage(language);
         });
     </script>
 </body>
