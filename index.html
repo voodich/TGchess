@@ -15,8 +15,9 @@
         .difficulty-btn.active { background: #5a3a1a; }
         h1 { font-size: 2.8rem; text-shadow: 0 0 10px rgba(0, 0, 0, 0.2); margin-bottom: 10px; }
         .game-info { display: flex; justify-content: space-between; background: rgba(255, 255, 255, 0.7); padding: 15px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); color: #222; }
-        .player-info { display: flex; flex-direction: column; align-items: center; padding: 10px 20px; border-radius: 8px; transition: background 0.3s; }
-        .player-info.active { background: rgba(0, 120, 255, 0.25); box-shadow: 0 0 10px rgba(0, 0, 0, 0.2); color: #000; }
+        .game-info .player-info { background: transparent; color: inherit; box-shadow: none; transform: none; display: flex; flex-direction: column; align-items: center; padding: 10px 20px; border-radius: 8px; transition: background 0.3s; }
+        .game-info .player-info.active { background: rgba(0, 120, 255, 0.25); box-shadow: 0 0 10px rgba(0, 0, 0, 0.2); color: #000; }
+        .game-info .player-info:hover { background-color: rgba(0,120,255,.13); }
         .player-name { font-size: 1.4rem; }
         .chess-container { display: flex; justify-content: center; margin-bottom: 30px; }
         .chessboard { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: min(80vw, 500px); height: min(80vw, 500px); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); border-radius: 5px; overflow: hidden; }
@@ -92,9 +93,9 @@
             </div>
         </div>
         <header><h1>Browser Chess</h1></header>
-        <div class="game-info">
-            <div class="player-info active"><div class="player-name">White</div></div>
-            <div class="player-info"><div class="player-name">Black</div></div>
+        <div class="game-info" role="group" aria-label="Play as">
+            <button type="button" class="player-info active" data-side="white" aria-pressed="true"><span class="player-name">White</span></button>
+            <button type="button" class="player-info" data-side="black" aria-pressed="false"><span class="player-name">Black</span></button>
         </div>
         <div class="status">White's turn</div>
         <div class="chess-container"><div class="chessboard" id="chessboard"></div></div>
@@ -110,6 +111,7 @@
         <div class="instructions">
             <h2>How to Play</h2>
             <ul>
+                <li>Choose White or Black to switch sides without resetting the board.</li>
                 <li>Click on a piece to select it (highlighted in blue)</li>
                 <li>Green dots show valid moves; red circles show captures</li>
                 <li><b>Check:</b> protect your king. <b>Checkmate</b> wins, stalemate is a draw</li>
@@ -738,7 +740,7 @@ return handle;
             }
 
             const gameState = {
-                board: [], currentPlayer: 'white', selectedPiece: null, validMoves: [],
+                board: [], human: 'white', currentPlayer: 'white', selectedPiece: null, validMoves: [],
                 moveHistory: [], capturedPieces: { white: [], black: [] },
                 gameOver: false, winner: null, drawReason: null,
                 difficulty: 'medium', hintMove: null,
@@ -932,10 +934,16 @@ return handle;
                 return moves;
             }
 
+            function boardIndex(index) {
+                return gameState.human === 'black' ? 63 - index : index;
+            }
+
             function renderBoard() {
                 const chessboard = document.getElementById('chessboard');
                 chessboard.innerHTML = '';
-                for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+                for (let i = 0; i < 64; i++) {
+                    const index = boardIndex(i);
+                    const row = index >> 3, col = index & 7;
                     const square = document.createElement('div');
                     square.classList.add('square', (row + col) % 2 === 0 ? 'light' : 'dark');
                     square.dataset.row = row; square.dataset.col = col;
@@ -971,7 +979,7 @@ return handle;
             }
 
             function handleSquareClick(row, col) {
-                if (gameState.gameOver || gameState.currentPlayer === 'black') return;
+                if (gameState.gameOver || gameState.currentPlayer !== gameState.human) return;
                 gameState.hintMove = null;
                 const piece = gameState.board[row][col];
                 if (gameState.selectedPiece && gameState.validMoves.some(m => m.row === row && m.col === col)) {
@@ -990,7 +998,7 @@ return handle;
 
             // ===== Анимации =====
             const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-            const squareEl = (r, c) => document.getElementById('chessboard').children[r * 8 + c];
+            const squareEl = (r, c) => document.getElementById('chessboard').children[boardIndex(r * 8 + c)];
             const moveDuration = (fr, fc, tr, tc) => Math.min(190 + Math.max(Math.abs(tr - fr), Math.abs(tc - fc)) * 45, 500);
 
             function slidePiece(fromRow, fromCol, toRow, toCol) {
@@ -1144,6 +1152,7 @@ return handle;
                 if (piece.type === 'king' || piece.type === 'rook') piece.hasMoved = true;
                 if (capturedPiece) gameState.capturedPieces[piece.color].push(capturedPiece);
                 gameState.moveHistory.push(moveInfo);
+                version++; // Ignore hints still being calculated for the previous position.
                 if (isPawnMove || isCapture) gameState.halfMoveClock = 0; else gameState.halfMoveClock++;
                 gameState.currentPlayer = gameState.currentPlayer === 'white' ? 'black' : 'white';
                 gameState.selectedPiece = null; gameState.validMoves = []; gameState.hintMove = null;
@@ -1163,7 +1172,7 @@ return handle;
                     gameState.gameOver = true; gameState.winner = 'draw'; gameState.drawReason = 'insufficient material';
                 }
                 updateStatus(inCheck);
-                if (gameState.currentPlayer === 'black' && !gameState.gameOver) setTimeout(makeBotMove, 300);
+                scheduleBot();
             }
 
             function updateStatus(inCheck) {
@@ -1180,10 +1189,6 @@ return handle;
                     if (inCheck) t += ' — CHECK!';
                     el.textContent = t;
                 }
-                document.querySelectorAll('.player-info').forEach((info, i) => {
-                    if (i === (gameState.currentPlayer === 'white' ? 0 : 1) && !gameState.gameOver) info.classList.add('active');
-                    else info.classList.remove('active');
-                });
             }
 
             // ===== Движок (Web Worker) =====
@@ -1195,12 +1200,20 @@ return handle;
             const pendingCallbacks = new Map();
             let engineWorker = null, syncHandle = null, reqCounter = 0, version = 0;
             let gameSeed = (Math.random() * 2147483647) | 0;
-            let thinkingReq = null;
+            let thinkingReq = null, botTimer;
+            function scheduleBot() {
+                clearTimeout(botTimer);
+                if (!gameState.gameOver && gameState.currentPlayer !== gameState.human)
+                    botTimer = setTimeout(makeBotMove, 300);
+            }
+            function thinkingLabel() {
+                return gameState.currentPlayer === 'white' ? 'White is thinking' : 'Black is thinking';
+            }
 
             function onEngineMessage(msg) {
                 if (msg.type === 'progress') {
-                    if (msg.id === thinkingReq && !gameState.gameOver && gameState.currentPlayer === 'black') {
-                        document.querySelector('.status').textContent = `Black is thinking… depth ${msg.depth}`;
+                    if (msg.id === thinkingReq && !gameState.gameOver && gameState.currentPlayer !== gameState.human) {
+                        document.querySelector('.status').textContent = `${thinkingLabel()}… depth ${msg.depth}`;
                     }
                     return;
                 }
@@ -1211,7 +1224,9 @@ return handle;
                 pendingCallbacks.clear();
                 try {
                     const code = ENGINE_SRC + '\nself.onmessage=function(e){handle(e.data,function(m){self.postMessage(m)})};';
-                    engineWorker = new Worker(URL.createObjectURL(new Blob([code], { type: 'application/javascript' })));
+                    const url = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
+                    try { engineWorker = new Worker(url); }
+                    finally { URL.revokeObjectURL(url); }
                     engineWorker.onmessage = e => onEngineMessage(e.data);
                     engineWorker.onerror = () => { engineWorker = null; };
                 } catch (err) { engineWorker = null; }
@@ -1244,13 +1259,14 @@ return handle;
                 if (!engineWorker) {
                     if (!syncHandle) syncHandle = new Function(ENGINE_SRC + '\nreturn handle;')();
                     req.timeMs = Math.min(timeMs, 1500);
-                    setTimeout(() => syncHandle(req, onEngineMessage), 30);
+                    setTimeout(() => { if (pendingCallbacks.has(id)) syncHandle(req, onEngineMessage); }, 30);
                 } else {
                     engineWorker.postMessage(req);
                 }
                 return id;
             }
             function resetEngine() {
+                clearTimeout(botTimer);
                 version++;
                 thinkingReq = null;
                 if (engineWorker) engineWorker.terminate();
@@ -1259,9 +1275,10 @@ return handle;
             createEngine();
 
             function makeBotMove() {
-                if (gameState.currentPlayer !== 'black' || gameState.gameOver) return;
+                const bot = gameState.currentPlayer;
+                if (gameState.currentPlayer === gameState.human || gameState.gameOver) return;
                 if (gameState.difficulty === 'easy') {
-                    const moves = getAllValidMoves(gameState.board, 'black');
+                    const moves = getAllValidMoves(gameState.board, bot);
                     if (moves.length > 0) {
                         const m = moves[Math.floor(Math.random() * moves.length)];
                         movePiece(m.from.row, m.from.col, m.to.row, m.to.col);
@@ -1270,10 +1287,10 @@ return handle;
                 }
                 const cfg = DIFFICULTY[gameState.difficulty] || DIFFICULTY.medium;
                 const v = version;
-                document.querySelector('.status').textContent = 'Black is thinking…';
-                thinkingReq = askEngine('black', cfg.depth, cfg.time, true, res => {
+                document.querySelector('.status').textContent = thinkingLabel() + '…';
+                thinkingReq = askEngine(bot, cfg.depth, cfg.time, true, res => {
                     thinkingReq = null;
-                    if (v !== version || gameState.gameOver || gameState.currentPlayer !== 'black') return;
+                    if (v !== version || gameState.gameOver || gameState.currentPlayer === gameState.human) return;
                     if (res.move) {
                         movePiece(res.move.from >> 3, res.move.from & 7, res.move.to >> 3, res.move.to & 7);
                     }
@@ -1281,7 +1298,7 @@ return handle;
             }
 
             function undoMove() {
-                if (gameState.currentPlayer === 'black' || gameState.moveHistory.length < 2) return;
+                if (gameState.currentPlayer !== gameState.human || gameState.moveHistory.length < 2) return;
                 gameState.gameOver = false; gameState.winner = null; gameState.drawReason = null;
                 const count = 2;
                 const undone = [];
@@ -1299,7 +1316,7 @@ return handle;
                     if (mv.captured) gameState.capturedPieces[mv.piece.color].pop();
                 }
                 gameState.halfMoveClock = gameState.moveHistory.length ? gameState.moveHistory[gameState.moveHistory.length - 1].halfMoveClockBefore : 0;
-                gameState.currentPlayer = 'white';
+                gameState.currentPlayer = gameState.human;
                 gameState.selectedPiece = null; gameState.validMoves = []; gameState.hintMove = null;
                 version++;
                 renderBoard();
@@ -1315,6 +1332,22 @@ return handle;
                     btn.classList.add('active');
                 });
             });
+            const sides = document.querySelectorAll('.player-info');
+            sides.forEach(button => button.addEventListener('click', () => {
+                if (button.dataset.side === gameState.human) return;
+                resetEngine();
+                gameState.human = button.dataset.side;
+                sides.forEach(item => {
+                    const selected = item === button;
+                    item.classList.toggle('active', selected);
+                    item.setAttribute('aria-pressed', String(selected));
+                });
+                gameState.selectedPiece = gameState.hintMove = null;
+                gameState.validMoves = [];
+                renderBoard();
+                updateStatus();
+                scheduleBot();
+            }));
             document.getElementById('new-game').addEventListener('click', () => {
                 gameState.board = initializeBoard();
                 gameState.currentPlayer = 'white';
@@ -1326,13 +1359,14 @@ return handle;
                 resetEngine();
                 renderBoard();
                 updateStatus();
+                scheduleBot();
             });
             document.getElementById('undo-move').addEventListener('click', undoMove);
             document.getElementById('hint').addEventListener('click', () => {
-                if (gameState.currentPlayer !== 'white' || gameState.gameOver) return;
+                if (gameState.currentPlayer !== gameState.human || gameState.gameOver) return;
                 const v = version;
-                askEngine('white', 9, 2000, false, res => {
-                    if (v !== version || gameState.currentPlayer !== 'white' || gameState.gameOver) return;
+                askEngine(gameState.human, 9, 2000, false, res => {
+                    if (v !== version || gameState.currentPlayer !== gameState.human || gameState.gameOver) return;
                     if (res.move) {
                         gameState.hintMove = {
                             from: { row: res.move.from >> 3, col: res.move.from & 7 },
